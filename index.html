@@ -82,6 +82,103 @@
     showLatinInTooltip: true,
   };
 
+  const data = {
+    edges: [
+      ["Kether", "Chokmah"],
+      ["Kether", "Binah"],
+      ["Kether", "Tiphareth"],
+      ["Chokmah", "Binah"],
+      ["Chokmah", "Tiphareth"],
+      ["Chokmah", "Chesed"],
+      ["Binah", "Tiphareth"],
+      ["Binah", "Geburah"],
+      ["Chesed", "Geburah"],
+      ["Chesed", "Tiphareth"],
+      ["Chesed", "Netzach"],
+      ["Geburah", "Tiphareth"],
+      ["Geburah", "Hod"],
+      ["Tiphareth", "Netzach"],
+      ["Tiphareth", "Yesod"],
+      ["Tiphareth", "Hod"],
+      ["Netzach", "Hod"],
+      ["Netzach", "Yesod"],
+      ["Netzach", "Malkuth"],
+      ["Hod", "Yesod"],
+      ["Hod", "Malkuth"],
+      ["Yesod", "Malkuth"],
+    ],
+    hebrew: [
+      { name: "Aleph", ch: "א" },
+      { name: "Beth", ch: "ב" },
+      { name: "Gimel", ch: "ג" },
+      { name: "Daleth", ch: "ד" },
+      { name: "Heh", ch: "ה" },
+      { name: "Vav", ch: "ו" },
+      { name: "Zayin", ch: "ז" },
+      { name: "Cheth", ch: "ח" },
+      { name: "Teth", ch: "ט" },
+      { name: "Yod", ch: "י" },
+      { name: "Kaph", ch: "כ" },
+      { name: "Lamed", ch: "ל" },
+      { name: "Mem", ch: "מ" },
+      { name: "Nun", ch: "נ" },
+      { name: "Samekh", ch: "ס" },
+      { name: "Ayin", ch: "ע" },
+      { name: "Peh", ch: "פ" },
+      { name: "Tzaddi", ch: "צ" },
+      { name: "Qoph", ch: "ק" },
+      { name: "Resh", ch: "ר" },
+      { name: "Shin", ch: "ש" },
+      { name: "Tav", ch: "ת" },
+    ],
+    tarot: [
+      { name: "The Fool" },           // Aleph
+      { name: "The Magician" },       // Beth
+      { name: "The High Priestess" }, // Gimel
+      { name: "The Empress" },        // Daleth
+      { name: "The Emperor" },        // Heh
+      { name: "The Hierophant" },     // Vav
+      { name: "The Lovers" },         // Zayin
+      { name: "The Chariot" },        // Cheth
+      { name: "Strength" },           // Teth
+      { name: "The Hermit" },         // Yod
+      { name: "Wheel of Fortune" },   // Kaph
+      { name: "Justice" },            // Lamed
+      { name: "The Hanged Man" },     // Mem
+      { name: "Death" },              // Nun
+      { name: "Temperance" },         // Samekh
+      { name: "The Devil" },          // Ayin
+      { name: "The Tower" },          // Peh
+      { name: "The Star" },           // Tzaddi
+      { name: "The Moon" },           // Qoph
+      { name: "The Sun" },            // Resh
+      { name: "Judgement" },          // Shin
+      { name: "The World" },          // Tav
+    ],
+    labels: {
+      Kether:    "כתר",
+      Chokmah:   "חכמה",
+      Binah:     "בינה",
+      Chesed:    "חסד",
+      Geburah:   "גבורה",
+      Tiphareth:"תפארת",
+      Netzach:   "נצח",
+      Hod:       "הוד",
+      Yesod:     "יסוד",
+      Malkuth:   "מלכות",
+    },
+    order: ["Kether","Chokmah","Binah","Chesed","Geburah","Tiphareth","Netzach","Hod","Yesod","Malkuth"]
+  };
+
+  const uiCfg = {
+    top: 10,
+    width: 600,
+    maxWidth: "calc(100vw - 20px)",
+    columnGap: 6,
+    promptFont: "14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+    tooltipOffset: 14
+  };
+
   // ---------- Helpers ----------
   const el = (name, attrs = {}) => {
     const NS = "http://www.w3.org/2000/svg";
@@ -138,129 +235,11 @@
     };
   };
 
-
-  // ---------- Nodes (Sephiroth) ----------
-  const yOf = (t) => {
-    const drawable = cfg.H - cfg.marginTop - cfg.marginBottom;
-    return cfg.marginTop + t * drawable;
-  };
-  const nodes = {
-    Kether:    { x: cfg.x.C, y: yOf(cfg.levels.K)  },
-    Binah:     { x: cfg.x.L, y: yOf(cfg.levels.SC) },
-    Chokmah:   { x: cfg.x.R, y: yOf(cfg.levels.SC) },
-    Chesed:    { x: cfg.x.R, y: yOf(cfg.levels.ET) },
-    Geburah:   { x: cfg.x.L, y: yOf(cfg.levels.ET) },
-    Tiphareth: { x: cfg.x.C, y: yOf(cfg.levels.T)  },
-    Netzach:   { x: cfg.x.R, y: yOf(cfg.levels.AS) },
-    Hod:       { x: cfg.x.L, y: yOf(cfg.levels.AS) },
-    Yesod:     { x: cfg.x.C, y: yOf(cfg.levels.Y)  },
-    Malkuth:   { x: cfg.x.C, y: yOf(cfg.levels.M)  },
-  };
-
-  // ---------- Paths (edges) ----------
-  const edges = [
-    ["Kether", "Chokmah"],
-    ["Kether", "Binah"],
-    ["Kether", "Tiphareth"],
-    ["Chokmah", "Binah"],
-    ["Chokmah", "Tiphareth"],
-    ["Chokmah", "Chesed"],
-    ["Binah", "Tiphareth"],
-    ["Binah", "Geburah"],
-    ["Chesed", "Geburah"],
-    ["Chesed", "Tiphareth"],
-    ["Chesed", "Netzach"],
-    ["Geburah", "Tiphareth"],
-    ["Geburah", "Hod"],
-    ["Tiphareth", "Netzach"],
-    ["Tiphareth", "Yesod"],
-    ["Tiphareth", "Hod"],
-    ["Netzach", "Hod"],
-    ["Netzach", "Yesod"],
-    ["Netzach", "Malkuth"],
-    ["Hod", "Yesod"],
-    ["Hod", "Malkuth"],
-    ["Yesod", "Malkuth"],
-  ];
-
-  // ---------- Build SVG ----------
-  // rails group
-  const railsG = el("g", {
-    fill: "none",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round"
-  });
-
-  // Hebrew letter mapping for 22 paths
-  const hebrew = [
-    { name: "Aleph", ch: "א" },
-    { name: "Beth", ch: "ב" },
-    { name: "Gimel", ch: "ג" },
-    { name: "Daleth", ch: "ד" },
-    { name: "Heh", ch: "ה" },
-    { name: "Vav", ch: "ו" },
-    { name: "Zayin", ch: "ז" },
-    { name: "Cheth", ch: "ח" },
-    { name: "Teth", ch: "ט" },
-    { name: "Yod", ch: "י" },
-    { name: "Kaph", ch: "כ" },
-    { name: "Lamed", ch: "ל" },
-    { name: "Mem", ch: "מ" },
-    { name: "Nun", ch: "נ" },
-    { name: "Samekh", ch: "ס" },
-    { name: "Ayin", ch: "ע" },
-    { name: "Peh", ch: "פ" },
-    { name: "Tzaddi", ch: "צ" },
-    { name: "Qoph", ch: "ק" },
-    { name: "Resh", ch: "ר" },
-    { name: "Shin", ch: "ש" },
-    { name: "Tav", ch: "ת" },
-  ];
-
-  const tarot = [
-    { name: "The Fool" },           // Aleph
-    { name: "The Magician" },       // Beth
-    { name: "The High Priestess" }, // Gimel
-    { name: "The Empress" },        // Daleth
-    { name: "The Emperor" },        // Heh
-    { name: "The Hierophant" },     // Vav
-    { name: "The Lovers" },         // Zayin
-    { name: "The Chariot" },        // Cheth
-    { name: "Strength" },           // Teth
-    { name: "The Hermit" },         // Yod
-    { name: "Wheel of Fortune" },   // Kaph
-    { name: "Justice" },            // Lamed
-    { name: "The Hanged Man" },     // Mem
-    { name: "Death" },              // Nun
-    { name: "Temperance" },         // Samekh
-    { name: "The Devil" },          // Ayin
-    { name: "The Tower" },          // Peh
-    { name: "The Star" },           // Tzaddi
-    { name: "The Moon" },           // Qoph
-    { name: "The Sun" },            // Resh
-    { name: "Judgement" },          // Shin
-    { name: "The World" },          // Tav
-  ];
-
-  // Hover info (HTML overlay)
-  const info = document.createElement("div");
-  info.style.position = "fixed";
-  info.style.zIndex = "9999";
-  info.style.pointerEvents = "none";
-  info.style.padding = "12px 16px";
-  info.style.border = "1px solid #222";
-  info.style.borderRadius = "8px";
-  info.style.background = "rgba(255,255,255,0.95)";
-  info.style.boxShadow = "0 6px 18px rgba(0,0,0,.15)";
-  info.style.font = "18px/1.3 \"Rashi Script\", \"SBL Hebrew\", \"Cardo\", serif";
-  info.style.display = "none";
-  document.body.appendChild(info);
-
-  const showInfo = (text) => { info.innerHTML = text; info.style.display = "block"; };
-  const hideInfo = () => { info.style.display = "none"; };
-  const moveInfo = (e) => {
-    info.style.left = (e.clientX + 14) + "px";
-    info.style.top  = (e.clientY + 14) + "px";
+  const formatTime = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return mm + ":" + ss;
   };
 
   // Draw rails first so circles sit on top (like the reference)
@@ -282,250 +261,292 @@
     return 2;                         // diagonal (front)
   };
 
-const edgeGroups = [];
-
-edges.forEach(([a, b], i) => {
-  const A = nodes[a], B = nodes[b];
-  const g = el("g", { class: "edge", "data-index": String(i), "data-a": a, "data-b": b });
-  g.style.cursor = "pointer";
-
-  // drawRails appends casing+rail <line> elements to the group
-  drawRails(A, B, g);
-
-  // Invisible hit-area line for easier hover (between A and B)
-  // Make the hit-area wider than the visible ribbon so overlaps are still easy to click.
-  // Hit-area should match the apparent ribbon width (no oversized invisible boxes)
-  const hitW = (cfg.railGap + cfg.railStroke * 2); // equals ribbonOuterW
-  const { A: hitA, B: hitB } = trimToCircle(A, B, cfg.r + cfg.circleStroke * 0.5 + 1);
-  const hit = el("line", {
-    x1: hitA.x, y1: hitA.y,
-    x2: hitB.x, y2: hitB.y,
-    stroke: "transparent",
-    "stroke-width": String(hitW),
-    "pointer-events": "stroke",
-    "stroke-linecap": "butt",
-    class: "hit"
-  });
-  g.appendChild(hit);
-
-  // Hover behavior: highlight rails (no tooltip)
-  const baseStroke = "black";
-  const hiStroke = "#1e88e5";
-
-  const highlightOn = () => {
-    for (const ln of g.querySelectorAll("line.band-outer")) {
-      ln.setAttribute("stroke", hiStroke);
-      ln.setAttribute("stroke-width", String((+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)) + cfg.railStroke * 0.6));
-    }
+  // ---------- Nodes (Sephiroth) ----------
+  const yOf = (t) => {
+    const drawable = cfg.H - cfg.marginTop - cfg.marginBottom;
+    return cfg.marginTop + t * drawable;
+  };
+  const nodes = {
+    Kether:    { x: cfg.x.C, y: yOf(cfg.levels.K)  },
+    Binah:     { x: cfg.x.L, y: yOf(cfg.levels.SC) },
+    Chokmah:   { x: cfg.x.R, y: yOf(cfg.levels.SC) },
+    Chesed:    { x: cfg.x.R, y: yOf(cfg.levels.ET) },
+    Geburah:   { x: cfg.x.L, y: yOf(cfg.levels.ET) },
+    Tiphareth: { x: cfg.x.C, y: yOf(cfg.levels.T)  },
+    Netzach:   { x: cfg.x.R, y: yOf(cfg.levels.AS) },
+    Hod:       { x: cfg.x.L, y: yOf(cfg.levels.AS) },
+    Yesod:     { x: cfg.x.C, y: yOf(cfg.levels.Y)  },
+    Malkuth:   { x: cfg.x.C, y: yOf(cfg.levels.M)  },
   };
 
-  const highlightOff = () => {
-    for (const ln of g.querySelectorAll("line.band-outer")) {
-      ln.setAttribute("stroke", baseStroke);
-      ln.setAttribute("stroke-width", String(+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)));
-    }
+  const createTooltip = () => {
+    const info = document.createElement("div");
+    info.style.position = "fixed";
+    info.style.zIndex = "9999";
+    info.style.pointerEvents = "none";
+    info.style.padding = "12px 16px";
+    info.style.border = "1px solid #222";
+    info.style.borderRadius = "8px";
+    info.style.background = "rgba(255,255,255,0.95)";
+    info.style.boxShadow = "0 6px 18px rgba(0,0,0,.15)";
+    info.style.font = "18px/1.3 \"Rashi Script\", \"SBL Hebrew\", \"Cardo\", serif";
+    info.style.display = "none";
+    document.body.appendChild(info);
+
+    const showInfo = (text) => { info.innerHTML = text; info.style.display = "block"; };
+    const hideInfo = () => { info.style.display = "none"; };
+    const moveInfo = (e) => {
+      info.style.left = (e.clientX + uiCfg.tooltipOffset) + "px";
+      info.style.top  = (e.clientY + uiCfg.tooltipOffset) + "px";
+    };
+
+    return { info, showInfo, hideInfo, moveInfo };
   };
 
-  // Hover highlight (hit-line or rail)
-  g.addEventListener("pointerover", () => highlightOn());
+  const buildRails = ({ nodes, state, setRandomTarget, tooltip }) => {
+    const railsG = el("g", {
+      fill: "none",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    });
+    const edgeGroups = [];
 
-  // Hide tooltip + unhighlight when leaving the whole group
-  g.addEventListener("pointerout", (e) => {
-    if (!g.contains(e.relatedTarget)) {
-      hideInfo();
-      highlightOff();
-    }
-  });
+    data.edges.forEach(([a, b], i) => {
+      const A = nodes[a], B = nodes[b];
+      const g = el("g", { class: "edge", "data-index": String(i), "data-a": a, "data-b": b });
+      g.style.cursor = "pointer";
 
-  // Click to reveal tooltip; if correct, roll a new state.target number
-  g.addEventListener("click", (e) => {
-    const L = hebrew[i] || { name: "?", ch: "?" };
-    const tarotName = tarot[i]?.name || "";
-    showInfo(
-      `<span style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-right:6px;">${i}:</span> ` +
-      `<span style="font-size:${cfg.showLatinInTooltip ? 28 : 56}px; margin-right:6px;">${L.ch}</span>` +
-      (cfg.showLatinInTooltip ? `(${L.name})` : ``) +
-      (tarotName ? `<div style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-top:6px;">${tarotName}</div>` : ``)
-    );
-    moveInfo(e);
-    highlightOn();
+      // drawRails appends casing+rail <line> elements to the group
+      drawRails(A, B, g);
 
-    if (state.started) {
-      if (i === state.target) {
-        // Correct: score only if this was the first attempt
-        if (state.firstTryOpen) state.cycleCorrect += 1;
-        setRandomTarget();
-      } else {
-        // Wrong: first try is now spent; keep the same state.target number until correct
-        state.firstTryOpen = false;
-      }
-    }
-  });
+      // Invisible hit-area line for easier hover (between A and B)
+      // Make the hit-area wider than the visible ribbon so overlaps are still easy to click.
+      // Hit-area should match the apparent ribbon width (no oversized invisible boxes)
+      const hitW = (cfg.railGap + cfg.railStroke * 2); // equals ribbonOuterW
+      const { A: hitA, B: hitB } = trimToCircle(A, B, cfg.r + cfg.circleStroke * 0.5 + 1);
+      const hit = el("line", {
+        x1: hitA.x, y1: hitA.y,
+        x2: hitB.x, y2: hitB.y,
+        stroke: "transparent",
+        "stroke-width": String(hitW),
+        "pointer-events": "stroke",
+        "stroke-linecap": "butt",
+        class: "hit"
+      });
+      g.appendChild(hit);
 
-  // While tooltip is visible, let it follow the cursor
-  g.addEventListener("pointermove", (e) => {
-    if (info.style.display !== "none") moveInfo(e);
-  });
+      // Hover behavior: highlight rails (no tooltip)
+      const baseStroke = "black";
+      const hiStroke = "#1e88e5";
 
-  // Depth override: Samekh (index 14, Tiphareth->Yesod) should sit on top of Peh (index 16)
-  // so it stays easy to click.
-  const depth = (i === 14) ? 99 : edgeDepth(A, B);
-  edgeGroups.push({ g, depth, i });
-});
+      const highlightOn = () => {
+        for (const ln of g.querySelectorAll("line.band-outer")) {
+          ln.setAttribute("stroke", hiStroke);
+          ln.setAttribute("stroke-width", String((+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)) + cfg.railStroke * 0.6));
+        }
+      };
 
-// Append in back->front order so the casing produces a clean "over/under" read
-edgeGroups
-  .sort((p, q) => (p.depth - q.depth) || (p.i - q.i))
-  .forEach(({ g }) => railsG.appendChild(g));
+      const highlightOff = () => {
+        for (const ln of g.querySelectorAll("line.band-outer")) {
+          ln.setAttribute("stroke", baseStroke);
+          ln.setAttribute("stroke-width", String(+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)));
+        }
+      };
 
+      // Hover highlight (hit-line or rail)
+      g.addEventListener("pointerover", () => highlightOn());
 
-  // Draw nodes in top-to-bottom order
-  const order = ["Kether","Chokmah","Binah","Chesed","Geburah","Tiphareth","Netzach","Hod","Yesod","Malkuth"];
+      // Hide tooltip + unhighlight when leaving the whole group
+      g.addEventListener("pointerout", (e) => {
+        if (!g.contains(e.relatedTarget)) {
+          tooltip.hideInfo();
+          highlightOff();
+        }
+      });
 
-  // --- Rails first (depth/weave layer) ---
-  svg.appendChild(railsG);
+      // Click to reveal tooltip; if correct, roll a new state.target number
+      g.addEventListener("click", (e) => {
+        const L = data.hebrew[i] || { name: "?", ch: "?" };
+        const tarotName = data.tarot[i]?.name || "";
+        tooltip.showInfo(
+          `<span style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-right:6px;">${i}:</span> ` +
+          `<span style="font-size:${cfg.showLatinInTooltip ? 28 : 56}px; margin-right:6px;">${L.ch}</span>` +
+          (cfg.showLatinInTooltip ? `(${L.name})` : ``) +
+          (tarotName ? `<div style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-top:6px;">${tarotName}</div>` : ``)
+        );
+        tooltip.moveInfo(e);
+        highlightOn();
 
-  // Compute a fill radius that leaves the outline stroke band visible.
-  // This makes the rails appear to "touch" the circle outline (like the hand-drawn reference),
-  // while still hiding rails inside the node.
-  const nodeFillR = cfg.r;
+        if (state.started) {
+          if (i === state.target) {
+            // Correct: score only if this was the first attempt
+            if (state.firstTryOpen) state.cycleCorrect += 1;
+            setRandomTarget();
+          } else {
+            // Wrong: first try is now spent; keep the same state.target number until correct
+            state.firstTryOpen = false;
+          }
+        }
+      });
 
-  // --- Node fill ABOVE rails (this is what makes lines truly "touch" the circles) ---
-  // It clips the rails exactly at the boundary (no little gaps or wedges).
-  const nodeFillG = el("g", { fill: "white", stroke: "none", "pointer-events": "none" });
-  for (const name of order) {
-    const p = nodes[name];
-    nodeFillG.appendChild(el("circle", { cx: p.x, cy: p.y, r: nodeFillR }));
-  }
-  svg.appendChild(nodeFillG);
+      // While tooltip is visible, let it follow the cursor
+      g.addEventListener("pointermove", (e) => {
+        if (tooltip.info.style.display !== "none") tooltip.moveInfo(e);
+      });
 
-  // --- Node stroke ABOVE everything (crisp outline) ---
-  const nodeStrokeG = el("g", {
-    fill: "none",
-    stroke: "black",
-    "stroke-width": cfg.circleStroke,
-    "pointer-events": "none"
-  });
-  for (const name of order) {
-    const p = nodes[name];
-    nodeStrokeG.appendChild(el("circle", { cx: p.x, cy: p.y, r: cfg.r }));
-  }
-  svg.appendChild(nodeStrokeG);
+      // Depth override: Samekh (index 14, Tiphareth->Yesod) should sit on top of Peh (index 16)
+      // so it stays easy to click.
+      const depth = (i === 14) ? 99 : edgeDepth(A, B);
+      edgeGroups.push({ g, depth, i });
+    });
 
+    // Append in back->front order so the casing produces a clean "over/under" read
+    edgeGroups
+      .sort((p, q) => (p.depth - q.depth) || (p.i - q.i))
+      .forEach(({ g }) => railsG.appendChild(g));
 
-  // ---------- Hebrew-only Labels ----------
-  const HEBREW = {
-    Kether:    "כתר",
-    Chokmah:   "חכמה",
-    Binah:     "בינה",
-    Chesed:    "חסד",
-    Geburah:   "גבורה",
-    Tiphareth:"תפארת",
-    Netzach:   "נצח",
-    Hod:       "הוד",
-    Yesod:     "יסוד",
-    Malkuth:   "מלכות",
+    return railsG;
   };
 
-  const labels = el("g", {
-    fill: "black",
-    "pointer-events": "none",
-    "font-family": "Rashi Script, SBL Hebrew, Cardo, serif",
-    "font-size": "28",
-    "text-anchor": "middle",
-    direction: "rtl"
-  });
+  const buildNodes = ({ nodes }) => {
+    // Compute a fill radius that leaves the outline stroke band visible.
+    // This makes the rails appear to "touch" the circle outline (like the hand-drawn reference),
+    // while still hiding rails inside the node.
+    const nodeFillR = cfg.r;
 
-  for (const name of order) {
-    const p = nodes[name];
-    const t = el("text", { x: p.x, y: p.y + 6 });
-    t.textContent = HEBREW[name] || "";
-    labels.appendChild(t);
-  }
+    // --- Node fill ABOVE rails (this is what makes lines truly "touch" the circles) ---
+    // It clips the rails exactly at the boundary (no little gaps or wedges).
+    const nodeFillG = el("g", { fill: "white", stroke: "none", "pointer-events": "none" });
+    for (const name of data.order) {
+      const p = nodes[name];
+      nodeFillG.appendChild(el("circle", { cx: p.x, cy: p.y, r: nodeFillR }));
+    }
+    svg.appendChild(nodeFillG);
 
-  svg.appendChild(labels);
+    // --- Node stroke ABOVE everything (crisp outline) ---
+    const nodeStrokeG = el("g", {
+      fill: "none",
+      stroke: "black",
+      "stroke-width": cfg.circleStroke,
+      "pointer-events": "none"
+    });
+    for (const name of data.order) {
+      const p = nodes[name];
+      nodeStrokeG.appendChild(el("circle", { cx: p.x, cy: p.y, r: cfg.r }));
+    }
+    svg.appendChild(nodeStrokeG);
+  };
 
+  const buildLabels = ({ nodes }) => {
+    const labels = el("g", {
+      fill: "black",
+      "pointer-events": "none",
+      "font-family": "Rashi Script, SBL Hebrew, Cardo, serif",
+      "font-size": "28",
+      "text-anchor": "middle",
+      direction: "rtl"
+    });
 
-  // ---------- Study Modes (Number / Hebrew / Tarot) ----------
-  // Mode affects what is *prompted*; the correct answer is always the path you click.
+    for (const name of data.order) {
+      const p = nodes[name];
+      const t = el("text", { x: p.x, y: p.y + 6 });
+      t.textContent = data.labels[name] || "";
+      labels.appendChild(t);
+    }
 
-  const ui = document.createElement("div");
-  ui.style.position = "fixed";
-  ui.style.top = "10px";
-  ui.style.left = "50%";
-  ui.style.transform = "translateX(-50%)";
-  // Use a fixed-width grid so changing Accuracy text doesn't shift the prompt/dropdown.
-  ui.style.width = "600px";
-  ui.style.maxWidth = "calc(100vw - 20px)";
-  ui.style.display = "grid";
-  ui.style.gridTemplateColumns = "150px 1fr auto";
-  ui.style.alignItems = "baseline";
-  ui.style.columnGap = "6px";
-  ui.style.font = "14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    svg.appendChild(labels);
+  };
 
-  const labelCol = document.createElement("div");
-  labelCol.style.minWidth = "220px";
-  labelCol.style.boxSizing = "border-box";
-  labelCol.style.display = "flex";
-  labelCol.style.flexDirection = "column";
-  labelCol.style.lineHeight = "1.15";
+  const createUi = () => {
+    const ui = document.createElement("div");
+    ui.style.position = "fixed";
+    ui.style.top = `${uiCfg.top}px`;
+    ui.style.left = "50%";
+    ui.style.transform = "translateX(-50%)";
+    // Use a fixed-width grid so changing Accuracy text doesn't shift the prompt/dropdown.
+    ui.style.width = `${uiCfg.width}px`;
+    ui.style.maxWidth = uiCfg.maxWidth;
+    ui.style.display = "grid";
+    ui.style.gridTemplateColumns = "150px 1fr auto";
+    ui.style.alignItems = "baseline";
+    ui.style.columnGap = `${uiCfg.columnGap}px`;
+    ui.style.font = uiCfg.promptFont;
 
-  const promptLabel = document.createElement("div");
-  promptLabel.textContent = "Find path";
+    const labelCol = document.createElement("div");
+    labelCol.style.minWidth = "220px";
+    labelCol.style.boxSizing = "border-box";
+    labelCol.style.display = "flex";
+    labelCol.style.flexDirection = "column";
+    labelCol.style.lineHeight = "1.15";
 
-  const acc = document.createElement("div");
-  acc.textContent = "Accuracy: —";
-  acc.style.fontSize = "12px";
-  acc.style.opacity = "0.75";
-  acc.style.marginTop = "2px";
+    const promptLabel = document.createElement("div");
+    promptLabel.textContent = "Find path";
 
-  const bestLine = document.createElement("div");
-  bestLine.textContent = "Best: —";
-  bestLine.style.fontSize = "12px";
-  bestLine.style.opacity = "0.75";
-  bestLine.style.marginTop = "2px";
+    const acc = document.createElement("div");
+    acc.textContent = "Accuracy: —";
+    acc.style.fontSize = "12px";
+    acc.style.opacity = "0.75";
+    acc.style.marginTop = "2px";
 
-  labelCol.appendChild(promptLabel);
-  labelCol.appendChild(acc);
-  labelCol.appendChild(bestLine);
+    const bestLine = document.createElement("div");
+    bestLine.textContent = "Best: —";
+    bestLine.style.fontSize = "12px";
+    bestLine.style.opacity = "0.75";
+    bestLine.style.marginTop = "2px";
 
-  const rightBox = document.createElement("div");
-  rightBox.style.display = "flex";
-  rightBox.style.alignItems = "center";
-  rightBox.style.gap = "8px";
-  rightBox.style.justifySelf = "start";
+    labelCol.appendChild(promptLabel);
+    labelCol.appendChild(acc);
+    labelCol.appendChild(bestLine);
 
-  const startBtn = document.createElement("button");
-  startBtn.textContent = "Start";
-  startBtn.style.fontSize = "12px";
-  startBtn.style.padding = "6px 10px";
-  startBtn.style.cursor = "pointer";
+    const rightBox = document.createElement("div");
+    rightBox.style.display = "flex";
+    rightBox.style.alignItems = "center";
+    rightBox.style.gap = "8px";
+    rightBox.style.justifySelf = "start";
 
-  const promptValue = document.createElement("span");
-  promptValue.textContent = "—";
-  promptValue.style.fontWeight = "700";
-  promptValue.style.fontSize = "18px";
-  promptValue.style.display = "none";
+    const startBtn = document.createElement("button");
+    startBtn.textContent = "Start";
+    startBtn.style.fontSize = "12px";
+    startBtn.style.padding = "6px 10px";
+    startBtn.style.cursor = "pointer";
 
-  rightBox.appendChild(startBtn);
-  rightBox.appendChild(promptValue);
+    const promptValue = document.createElement("span");
+    promptValue.textContent = "—";
+    promptValue.style.fontWeight = "700";
+    promptValue.style.fontSize = "18px";
+    promptValue.style.display = "none";
 
-  const modeSelect = document.createElement("select");
-  modeSelect.style.fontSize = "12px";
-  modeSelect.style.padding = "4px 6px";
-  modeSelect.style.cursor = "pointer";
-  modeSelect.style.justifySelf = "start";
+    rightBox.appendChild(startBtn);
+    rightBox.appendChild(promptValue);
 
-  [
-    { value: "number", label: "Number" },
-    { value: "hebrew", label: "Hebrew letter" },
-    { value: "tarot",  label: "Tarot card" }
-  ].forEach(opt => {
-    const o = document.createElement("option");
-    o.value = opt.value;
-    o.textContent = opt.label;
-    modeSelect.appendChild(o);
-  });
+    const modeSelect = document.createElement("select");
+    modeSelect.style.fontSize = "12px";
+    modeSelect.style.padding = "4px 6px";
+    modeSelect.style.cursor = "pointer";
+    modeSelect.style.justifySelf = "start";
+
+    [
+      { value: "number", label: "Number" },
+      { value: "hebrew", label: "Hebrew letter" },
+      { value: "tarot",  label: "Tarot card" }
+    ].forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      modeSelect.appendChild(o);
+    });
+
+    ui.appendChild(modeSelect);
+    ui.appendChild(labelCol);
+    ui.appendChild(rightBox);
+    document.body.appendChild(ui);
+
+    return { ui, modeSelect, startBtn, promptValue, promptLabel, acc, bestLine };
+  };
+
+  const tooltip = createTooltip();
+  const ui = createUi();
+  const { modeSelect, startBtn, promptValue, promptLabel, acc, bestLine } = ui;
 
   // ---------- Best score tracking (per mode) ----------
   const BEST_KEY = "tree_math_44_best_by_mode_v1";
@@ -553,11 +574,6 @@ edgeGroups
     const mode = modeSelect.value;
     bestLine.textContent = formatBest(all[mode]);
   };
-
-  ui.appendChild(modeSelect);
-  ui.appendChild(labelCol);
-  ui.appendChild(rightBox);
-  document.body.appendChild(ui);
 
   // ----- State (single source of truth) -----
   const state = {
@@ -607,13 +623,6 @@ edgeGroups
     return arr;
   };
 
-  const formatTime = (sec) => {
-    const s = Math.max(0, Math.round(sec));
-    const mm = String(Math.floor(s / 60)).padStart(2, "0");
-    const ss = String(s % 60).padStart(2, "0");
-    return mm + ":" + ss;
-  };
-
   const renderPrompt = () => {
     // label never changes
     promptLabel.textContent = "Find path";
@@ -637,10 +646,10 @@ edgeGroups
     if (state.mode === "number") {
       promptValue.textContent = String(state.target);
     } else if (state.mode === "tarot") {
-      promptValue.textContent = tarot[state.target]?.name || "—";
+      promptValue.textContent = data.tarot[state.target]?.name || "—";
     } else {
       // hebrew
-      promptValue.textContent = hebrew[state.target]?.ch || "—";
+      promptValue.textContent = data.hebrew[state.target]?.ch || "—";
     }
   };
 
@@ -761,6 +770,12 @@ edgeGroups
     setRandomTarget();
   });
 
+  // ---------- Build SVG ----------
+  // --- Rails first (depth/weave layer) ---
+  const railsG = buildRails({ nodes, state, setRandomTarget, tooltip });
+  svg.appendChild(railsG);
+  buildNodes({ nodes });
+  buildLabels({ nodes });
 
   // Initialize UI; wait for Start button before picking a target / starting the timer
   resetState();
