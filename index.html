@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hermetic Trainer</title>
+  <style>
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: white;
+    }
+    svg {
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding-top: 65px;
+    }
+    svg.flash {
+      filter: drop-shadow(0 0 8px #1e88e5);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+      <svg
+        id="svg"
+        width="520"
+        height="700"
+        viewBox="0 0 520 700"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Tree of Life"
+      ></svg>
+  </div>
+
+<script>
+(() => {
+  const svg = document.getElementById("svg");
+
+  // ---------- Configuration ----------
+  const cfg = {
+    H: 800,
+    marginTop: 10,
+    marginBottom: 0,
+
+    // Three pillars (left/center/right) x positions:
+    x: {
+      L: 110,
+      C: 260,
+      R: 410
+    },
+
+    // Vertical levels (top -> bottom) as proportions of drawable height:
+    // Slightly non-linear spacing to feel like the reference drawing.
+    levels: (() => {
+      // Base anchors:
+      const SC = 0.14; // Binah/Chokmah
+      const ET = 0.33; // Chesed/Geburah
+      const shift  = ET - SC;
+
+      // Symmetric constraints (refined):
+      const T  = (SC + ET) / 2 + shift;
+
+      return {
+        K:  0.05,      // Kether (slightly lowered)
+        SC: SC,        // Supernal
+        ET: ET,        // Ethical
+        T:  T,         // Tiphareth
+        AS: ET + shift,    // Netzach/Hod
+        Y:  T + shift,     // Yesod
+        M:  T + 2*shift    // Malkuth
+      };
+    })(),
+
+    r: 47,             // circle radius
+    railStroke: 2.2,   // each "rail" stroke width
+    railGap: 22,        // distance between the two rails
+    circleStroke: 2.2,
+
+    // Tooltip option: show Latin letter name (e.g., Aleph)
+    showLatinInTooltip: true,
+  };
+
+  // ---------- Helpers ----------
+  const el = (name, attrs = {}) => {
+    const NS = "http://www.w3.org/2000/svg";
+    const n = document.createElementNS(NS, name);
+    for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+
+  // Draw two parallel rails between node-centers A and B, clipped so each rail stops at the circle boundary.
+  // Draw a single "ribbon" between node centers with a clean, unified edge.
+  // This avoids the V-shaped notch you get when you clip two separate offset rails against a circle.
+  //
+  // Structure (back -> front inside this group):
+  //  1) big white casing ("eraser") to hide whatever is behind at crossings
+  //  2) black outer stroke (the two borders)
+  //  3) white inner stroke (the interior between the borders)
+  const drawRails = (A, B, group) => {
+    const ribbonOuterW = cfg.railGap + 2 * cfg.railStroke; // apparent width
+    const ribbonInnerW = Math.max(0.1, cfg.railGap);       // interior
+    // Outer border (black)
+    group.appendChild(el("line", {
+      x1: A.x, y1: A.y, x2: B.x, y2: B.y,
+      stroke: "black",
+      "stroke-width": String(ribbonOuterW),
+      "stroke-linecap": "butt",
+      "pointer-events": "none",
+      "data-basew": String(ribbonOuterW),
+      class: "band-outer"
+    }));
+
+    // Interior fill (white)
+    group.appendChild(el("line", {
+      x1: A.x, y1: A.y, x2: B.x, y2: B.y,
+      stroke: "white",
+      "stroke-width": String(ribbonInnerW),
+      "stroke-linecap": "butt",
+      "pointer-events": "none",
+      class: "band-inner"
+    }));
+  };
+
+  // Trim a segment so it starts/ends just OUTSIDE the node circles.
+  // This prevents the invisible hit-area from being clickable over the circles.
+  const trimToCircle = (A, B, rPad) => {
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    // Move inwards from each center by rPad
+    return {
+      A: { x: A.x + ux * rPad, y: A.y + uy * rPad },
+      B: { x: B.x - ux * rPad, y: B.y - uy * rPad },
+    };
+  };
+
+
+  // ---------- Nodes (Sephiroth) ----------
+  const yOf = (t) => {
+    const drawable = cfg.H - cfg.marginTop - cfg.marginBottom;
+    return cfg.marginTop + t * drawable;
+  };
+  const nodes = {
+    Kether:    { x: cfg.x.C, y: yOf(cfg.levels.K)  },
+    Binah:     { x: cfg.x.L, y: yOf(cfg.levels.SC) },
+    Chokmah:   { x: cfg.x.R, y: yOf(cfg.levels.SC) },
+    Chesed:    { x: cfg.x.R, y: yOf(cfg.levels.ET) },
+    Geburah:   { x: cfg.x.L, y: yOf(cfg.levels.ET) },
+    Tiphareth: { x: cfg.x.C, y: yOf(cfg.levels.T)  },
+    Netzach:   { x: cfg.x.R, y: yOf(cfg.levels.AS) },
+    Hod:       { x: cfg.x.L, y: yOf(cfg.levels.AS) },
+    Yesod:     { x: cfg.x.C, y: yOf(cfg.levels.Y)  },
+    Malkuth:   { x: cfg.x.C, y: yOf(cfg.levels.M)  },
+  };
+
+  // ---------- Paths (edges) ----------
+  const edges = [
+    ["Kether", "Chokmah"],
+    ["Kether", "Binah"],
+    ["Kether", "Tiphareth"],
+    ["Chokmah", "Binah"],
+    ["Chokmah", "Tiphareth"],
+    ["Chokmah", "Chesed"],
+    ["Binah", "Tiphareth"],
+    ["Binah", "Geburah"],
+    ["Chesed", "Geburah"],
+    ["Chesed", "Tiphareth"],
+    ["Chesed", "Netzach"],
+    ["Geburah", "Tiphareth"],
+    ["Geburah", "Hod"],
+    ["Tiphareth", "Netzach"],
+    ["Tiphareth", "Yesod"],
+    ["Tiphareth", "Hod"],
+    ["Netzach", "Hod"],
+    ["Netzach", "Yesod"],
+    ["Netzach", "Malkuth"],
+    ["Hod", "Yesod"],
+    ["Hod", "Malkuth"],
+    ["Yesod", "Malkuth"],
+  ];
+
+  // ---------- Build SVG ----------
+  // rails group
+  const railsG = el("g", {
+    fill: "none",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round"
+  });
+
+  // Hebrew letter mapping for 22 paths
+  const hebrew = [
+    { name: "Aleph", ch: "א" },
+    { name: "Beth", ch: "ב" },
+    { name: "Gimel", ch: "ג" },
+    { name: "Daleth", ch: "ד" },
+    { name: "Heh", ch: "ה" },
+    { name: "Vav", ch: "ו" },
+    { name: "Zayin", ch: "ז" },
+    { name: "Cheth", ch: "ח" },
+    { name: "Teth", ch: "ט" },
+    { name: "Yod", ch: "י" },
+    { name: "Kaph", ch: "כ" },
+    { name: "Lamed", ch: "ל" },
+    { name: "Mem", ch: "מ" },
+    { name: "Nun", ch: "נ" },
+    { name: "Samekh", ch: "ס" },
+    { name: "Ayin", ch: "ע" },
+    { name: "Peh", ch: "פ" },
+    { name: "Tzaddi", ch: "צ" },
+    { name: "Qoph", ch: "ק" },
+    { name: "Resh", ch: "ר" },
+    { name: "Shin", ch: "ש" },
+    { name: "Tav", ch: "ת" },
+  ];
+
+  const tarot = [
+    { name: "The Fool" },           // Aleph
+    { name: "The Magician" },       // Beth
+    { name: "The High Priestess" }, // Gimel
+    { name: "The Empress" },        // Daleth
+    { name: "The Emperor" },        // Heh
+    { name: "The Hierophant" },     // Vav
+    { name: "The Lovers" },         // Zayin
+    { name: "The Chariot" },        // Cheth
+    { name: "Strength" },           // Teth
+    { name: "The Hermit" },         // Yod
+    { name: "Wheel of Fortune" },   // Kaph
+    { name: "Justice" },            // Lamed
+    { name: "The Hanged Man" },     // Mem
+    { name: "Death" },              // Nun
+    { name: "Temperance" },         // Samekh
+    { name: "The Devil" },          // Ayin
+    { name: "The Tower" },          // Peh
+    { name: "The Star" },           // Tzaddi
+    { name: "The Moon" },           // Qoph
+    { name: "The Sun" },            // Resh
+    { name: "Judgement" },          // Shin
+    { name: "The World" },          // Tav
+  ];
+
+  // Hover info (HTML overlay)
+  const info = document.createElement("div");
+  info.style.position = "fixed";
+  info.style.zIndex = "9999";
+  info.style.pointerEvents = "none";
+  info.style.padding = "12px 16px";
+  info.style.border = "1px solid #222";
+  info.style.borderRadius = "8px";
+  info.style.background = "rgba(255,255,255,0.95)";
+  info.style.boxShadow = "0 6px 18px rgba(0,0,0,.15)";
+  info.style.font = "18px/1.3 \"Rashi Script\", \"SBL Hebrew\", \"Cardo\", serif";
+  info.style.display = "none";
+  document.body.appendChild(info);
+
+  const showInfo = (text) => { info.innerHTML = text; info.style.display = "block"; };
+  const hideInfo = () => { info.style.display = "none"; };
+  const moveInfo = (e) => {
+    info.style.left = (e.clientX + 14) + "px";
+    info.style.top  = (e.clientY + 14) + "px";
+  };
+
+  // Draw rails first so circles sit on top (like the reference)
+  //
+  // To get the "nice depth" look (like your 2nd drawing), we:
+  // 1) Draw a white casing under each rail (see drawRails())
+  // 2) Draw edges in a back-to-front order so overlaps read as over/under
+  //
+  // Heuristic depth order (back -> front):
+  //   vertical edges   -> behind
+  //   horizontal edges -> middle
+  //   diagonal edges   -> in front
+  const edgeDepth = (A, B) => {
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const eps = 1e-6;
+    if (Math.abs(dx) < eps) return 0; // vertical (back)
+    if (Math.abs(dy) < eps) return 1; // horizontal (mid)
+    return 2;                         // diagonal (front)
+  };
+
+const edgeGroups = [];
+
+edges.forEach(([a, b], i) => {
+  const A = nodes[a], B = nodes[b];
+  const g = el("g", { class: "edge", "data-index": String(i), "data-a": a, "data-b": b });
+  g.style.cursor = "pointer";
+
+  // drawRails appends casing+rail <line> elements to the group
+  drawRails(A, B, g);
+
+  // Invisible hit-area line for easier hover (between A and B)
+  // Make the hit-area wider than the visible ribbon so overlaps are still easy to click.
+  // Hit-area should match the apparent ribbon width (no oversized invisible boxes)
+  const hitW = (cfg.railGap + cfg.railStroke * 2); // equals ribbonOuterW
+  const { A: hitA, B: hitB } = trimToCircle(A, B, cfg.r + cfg.circleStroke * 0.5 + 1);
+  const hit = el("line", {
+    x1: hitA.x, y1: hitA.y,
+    x2: hitB.x, y2: hitB.y,
+    stroke: "transparent",
+    "stroke-width": String(hitW),
+    "pointer-events": "stroke",
+    "stroke-linecap": "butt",
+    class: "hit"
+  });
+  g.appendChild(hit);
+
+  // Hover behavior: highlight rails (no tooltip)
+  const baseStroke = "black";
+  const hiStroke = "#1e88e5";
+
+  const highlightOn = () => {
+    for (const ln of g.querySelectorAll("line.band-outer")) {
+      ln.setAttribute("stroke", hiStroke);
+      ln.setAttribute("stroke-width", String((+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)) + cfg.railStroke * 0.6));
+    }
+  };
+
+  const highlightOff = () => {
+    for (const ln of g.querySelectorAll("line.band-outer")) {
+      ln.setAttribute("stroke", baseStroke);
+      ln.setAttribute("stroke-width", String(+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)));
+    }
+  };
+
+  // Hover highlight (hit-line or rail)
+  g.addEventListener("pointerover", () => highlightOn());
+
+  // Hide tooltip + unhighlight when leaving the whole group
+  g.addEventListener("pointerout", (e) => {
+    if (!g.contains(e.relatedTarget)) {
+      hideInfo();
+      highlightOff();
+    }
+  });
+
+  // Click to reveal tooltip; if correct, roll a new state.target number
+  g.addEventListener("click", (e) => {
+    const L = hebrew[i] || { name: "?", ch: "?" };
+    const tarotName = tarot[i]?.name || "";
+    showInfo(
+      `<span style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-right:6px;">${i}:</span> ` +
+      `<span style="font-size:${cfg.showLatinInTooltip ? 28 : 56}px; margin-right:6px;">${L.ch}</span>` +
+      (cfg.showLatinInTooltip ? `(${L.name})` : ``) +
+      (tarotName ? `<div style="font-size:${cfg.showLatinInTooltip ? 18 : 36}px; margin-top:6px;">${tarotName}</div>` : ``)
+    );
+    moveInfo(e);
+    highlightOn();
+
+    if (state.started) {
+      if (i === state.target) {
+        // Correct: score only if this was the first attempt
+        if (state.firstTryOpen) state.cycleCorrect += 1;
+        setRandomTarget();
+      } else {
+        // Wrong: first try is now spent; keep the same state.target number until correct
+        state.firstTryOpen = false;
+      }
+    }
+  });
+
+  // While tooltip is visible, let it follow the cursor
+  g.addEventListener("pointermove", (e) => {
+    if (info.style.display !== "none") moveInfo(e);
+  });
+
+  // Depth override: Samekh (index 14, Tiphareth->Yesod) should sit on top of Peh (index 16)
+  // so it stays easy to click.
+  const depth = (i === 14) ? 99 : edgeDepth(A, B);
+  edgeGroups.push({ g, depth, i });
+});
+
+// Append in back->front order so the casing produces a clean "over/under" read
+edgeGroups
+  .sort((p, q) => (p.depth - q.depth) || (p.i - q.i))
+  .forEach(({ g }) => railsG.appendChild(g));
+
+
+  // Draw nodes in top-to-bottom order
+  const order = ["Kether","Chokmah","Binah","Chesed","Geburah","Tiphareth","Netzach","Hod","Yesod","Malkuth"];
+
+  // --- Rails first (depth/weave layer) ---
+  svg.appendChild(railsG);
+
+  // Compute a fill radius that leaves the outline stroke band visible.
+  // This makes the rails appear to "touch" the circle outline (like the hand-drawn reference),
+  // while still hiding rails inside the node.
+  const nodeFillR = cfg.r;
+
+  // --- Node fill ABOVE rails (this is what makes lines truly "touch" the circles) ---
+  // It clips the rails exactly at the boundary (no little gaps or wedges).
+  const nodeFillG = el("g", { fill: "white", stroke: "none", "pointer-events": "none" });
+  for (const name of order) {
+    const p = nodes[name];
+    nodeFillG.appendChild(el("circle", { cx: p.x, cy: p.y, r: nodeFillR }));
+  }
+  svg.appendChild(nodeFillG);
+
+  // --- Node stroke ABOVE everything (crisp outline) ---
+  const nodeStrokeG = el("g", {
+    fill: "none",
+    stroke: "black",
+    "stroke-width": cfg.circleStroke,
+    "pointer-events": "none"
+  });
+  for (const name of order) {
+    const p = nodes[name];
+    nodeStrokeG.appendChild(el("circle", { cx: p.x, cy: p.y, r: cfg.r }));
+  }
+  svg.appendChild(nodeStrokeG);
+
+
+  // ---------- Hebrew-only Labels ----------
+  const HEBREW = {
+    Kether:    "כתר",
+    Chokmah:   "חכמה",
+    Binah:     "בינה",
+    Chesed:    "חסד",
+    Geburah:   "גבורה",
+    Tiphareth:"תפארת",
+    Netzach:   "נצח",
+    Hod:       "הוד",
+    Yesod:     "יסוד",
+    Malkuth:   "מלכות",
+  };
+
+  const labels = el("g", {
+    fill: "black",
+    "pointer-events": "none",
+    "font-family": "Rashi Script, SBL Hebrew, Cardo, serif",
+    "font-size": "28",
+    "text-anchor": "middle",
+    direction: "rtl"
+  });
+
+  for (const name of order) {
+    const p = nodes[name];
+    const t = el("text", { x: p.x, y: p.y + 6 });
+    t.textContent = HEBREW[name] || "";
+    labels.appendChild(t);
+  }
+
+  svg.appendChild(labels);
+
+
+  // ---------- Study Modes (Number / Hebrew / Tarot) ----------
+  // Mode affects what is *prompted*; the correct answer is always the path you click.
+
+  const ui = document.createElement("div");
+  ui.style.position = "fixed";
+  ui.style.top = "10px";
+  ui.style.left = "50%";
+  ui.style.transform = "translateX(-50%)";
+  // Use a fixed-width grid so changing Accuracy text doesn't shift the prompt/dropdown.
+  ui.style.width = "600px";
+  ui.style.maxWidth = "calc(100vw - 20px)";
+  ui.style.display = "grid";
+  ui.style.gridTemplateColumns = "150px 1fr auto";
+  ui.style.alignItems = "baseline";
+  ui.style.columnGap = "6px";
+  ui.style.font = "14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+
+  const labelCol = document.createElement("div");
+  labelCol.style.minWidth = "220px";
+  labelCol.style.boxSizing = "border-box";
+  labelCol.style.display = "flex";
+  labelCol.style.flexDirection = "column";
+  labelCol.style.lineHeight = "1.15";
+
+  const promptLabel = document.createElement("div");
+  promptLabel.textContent = "Find path";
+
+  const acc = document.createElement("div");
+  acc.textContent = "Accuracy: —";
+  acc.style.fontSize = "12px";
+  acc.style.opacity = "0.75";
+  acc.style.marginTop = "2px";
+
+  const bestLine = document.createElement("div");
+  bestLine.textContent = "Best: —";
+  bestLine.style.fontSize = "12px";
+  bestLine.style.opacity = "0.75";
+  bestLine.style.marginTop = "2px";
+
+  labelCol.appendChild(promptLabel);
+  labelCol.appendChild(acc);
+  labelCol.appendChild(bestLine);
+
+  const rightBox = document.createElement("div");
+  rightBox.style.display = "flex";
+  rightBox.style.alignItems = "center";
+  rightBox.style.gap = "8px";
+  rightBox.style.justifySelf = "start";
+
+  const startBtn = document.createElement("button");
+  startBtn.textContent = "Start";
+  startBtn.style.fontSize = "12px";
+  startBtn.style.padding = "6px 10px";
+  startBtn.style.cursor = "pointer";
+
+  const promptValue = document.createElement("span");
+  promptValue.textContent = "—";
+  promptValue.style.fontWeight = "700";
+  promptValue.style.fontSize = "18px";
+  promptValue.style.display = "none";
+
+  rightBox.appendChild(startBtn);
+  rightBox.appendChild(promptValue);
+
+  const modeSelect = document.createElement("select");
+  modeSelect.style.fontSize = "12px";
+  modeSelect.style.padding = "4px 6px";
+  modeSelect.style.cursor = "pointer";
+  modeSelect.style.justifySelf = "start";
+
+  [
+    { value: "number", label: "Number" },
+    { value: "hebrew", label: "Hebrew letter" },
+    { value: "tarot",  label: "Tarot card" }
+  ].forEach(opt => {
+    const o = document.createElement("option");
+    o.value = opt.value;
+    o.textContent = opt.label;
+    modeSelect.appendChild(o);
+  });
+
+  // ---------- Best score tracking (per mode) ----------
+  const BEST_KEY = "tree_math_44_best_by_mode_v1";
+
+  const loadBestAll = () => {
+    try {
+      return JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  const saveBestAll = (obj) => {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(obj)); } catch (e) {}
+  };
+
+  const formatBest = (b) => {
+    if (!b) return "Best: —";
+    const pct = Math.round((b.correct / 22) * 100);
+    return "Best: " + b.correct + "/22 (" + pct + "%) — " + "Time:\u00A0" + formatTime(b.timeSec);
+  };
+
+  const refreshBestLine = () => {
+    const all = loadBestAll();
+    const mode = modeSelect.value;
+    bestLine.textContent = formatBest(all[mode]);
+  };
+
+  ui.appendChild(modeSelect);
+  ui.appendChild(labelCol);
+  ui.appendChild(rightBox);
+  document.body.appendChild(ui);
+
+  // ----- State (single source of truth) -----
+  const state = {
+    started: false,
+    mode: "number",       // "number" | "hebrew" | "tarot"
+    target: 0,
+    lastTarget: null,
+
+    // Cycle scoring (22 targets per cycle)
+    cycleTotal: 0,
+    cycleCorrect: 0,
+    firstTryOpen: true,
+    cycleStartMs: performance.now(),
+
+    // Bag of state.remaining indices (0..21). Refilled + reshuffled when empty.
+    remaining: []
+  };
+
+  const setGameState = (next) => {
+    // next: "idle" | "running"
+    state.started = (next === "running");
+
+    if (!state.started) {
+      promptValue.textContent = "—";
+      promptValue.style.display = "none";
+      startBtn.style.display = "inline-block";
+    } else {
+      startBtn.style.display = "none";
+      promptValue.style.display = "inline";
+    }
+  };
+
+  // Initialize dropdown from state, and pause when switching modes until Start is pressed
+  modeSelect.value = state.mode;
+  modeSelect.addEventListener("change", () => {
+    state.mode = modeSelect.value;
+    setGameState("idle");
+    resetState();
+    refreshBestLine();
+  });
+
+  const shuffleInPlace = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  const formatTime = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return mm + ":" + ss;
+  };
+
+  const renderPrompt = () => {
+    // label never changes
+    promptLabel.textContent = "Find path";
+
+    // Visibility is controlled by setGameState()
+    if (!state.started) return;
+
+    // Mode-specific styling (Hebrew matches tooltip font face + sizing)
+    if (state.mode === "hebrew") {
+      promptValue.style.fontSize = `${cfg.showLatinInTooltip ? 28 : 56}px`;
+      promptValue.style.fontWeight = "400";
+      promptValue.style.lineHeight = "1";
+      promptValue.style.fontFamily = "\"Rashi Script\", \"SBL Hebrew\", \"Cardo\", serif";
+    } else {
+      promptValue.style.fontSize = "18px";
+      promptValue.style.fontWeight = "700";
+      promptValue.style.lineHeight = "";
+      promptValue.style.fontFamily = "";
+    }
+
+    if (state.mode === "number") {
+      promptValue.textContent = String(state.target);
+    } else if (state.mode === "tarot") {
+      promptValue.textContent = tarot[state.target]?.name || "—";
+    } else {
+      // hebrew
+      promptValue.textContent = hebrew[state.target]?.ch || "—";
+    }
+  };
+
+  const resetState = () => {
+    state.target = 0;
+    state.lastTarget = null;
+    state.cycleTotal = 0;
+    state.cycleCorrect = 0;
+    state.firstTryOpen = true;
+    state.remaining = [];
+    state.cycleStartMs = performance.now();
+    acc.textContent = "Accuracy: —";
+  };
+
+  const refill = () => {
+    // If we just finished a full cycle, show accuracy and pause
+    if (state.cycleTotal === 22) {
+      const pct = Math.round((state.cycleCorrect / state.cycleTotal) * 100);
+      const elapsedSec = (performance.now() - state.cycleStartMs) / 1000;
+
+      acc.textContent =
+        "Accuracy: " + state.cycleCorrect + "/" + state.cycleTotal + " (" + pct + "%)" +
+        " — Time:\u00A0" + formatTime(elapsedSec);
+
+      // Update best score for the current mode (higher correct wins; tie -> faster time)
+      const mode = modeSelect.value;
+      const all = loadBestAll();
+      const prev = all[mode];
+      const candidate = { correct: state.cycleCorrect, timeSec: elapsedSec };
+      const better =
+        !prev ||
+        candidate.correct > prev.correct ||
+        (candidate.correct === prev.correct && candidate.timeSec < prev.timeSec);
+
+      if (better) {
+        all[mode] = candidate;
+        saveBestAll(all);
+      }
+      refreshBestLine();
+
+      // Flash the tree in blue for one second
+      svg.classList.add("flash");
+      setTimeout(() => svg.classList.remove("flash"), 1000);
+
+      // HARD STOP: pause after a full cycle until Start is pressed again
+      state.target = null;
+      setGameState("idle");
+
+      // Reset cycle counters but do not start a new cycle
+      state.cycleTotal = 0;
+      state.cycleCorrect = 0;
+      state.remaining = [];
+      state.lastTarget = null;
+
+      return;
+    }
+
+    state.remaining = Array.from({ length: 22 }, (_, i) => i);
+    shuffleInPlace(state.remaining);
+
+    // Avoid repeating immediately across cycle boundaries
+    if (state.lastTarget !== null && state.remaining.length && state.remaining[state.remaining.length - 1] === state.lastTarget) {
+      const k = Math.floor(Math.random() * (state.remaining.length - 1));
+      const tmp = state.remaining[state.remaining.length - 1];
+      state.remaining[state.remaining.length - 1] = state.remaining[k];
+      state.remaining[k] = tmp;
+    }
+  };
+
+  const setRandomTarget = () => {
+    if (!state.started) return;
+    if (!state.remaining.length) refill();
+    if (!state.started) return;
+
+    const takeCandidate = (minGap) => {
+      if (state.lastTarget === null) return null;
+      // Look for any state.remaining candidate with abs(candidate - state.lastTarget) > minGap
+      for (let k = state.remaining.length - 1; k >= 0; k--) {
+        const cand = state.remaining[k];
+        if (Math.abs(cand - state.lastTarget) > minGap) {
+          state.remaining.splice(k, 1);
+          return cand;
+        }
+      }
+      return null;
+    };
+
+    // Preference order:
+    // 1) avoid within ±2 of state.lastTarget
+    // 2) if not possible, avoid within ±1
+    // 3) otherwise take whatever remains
+    let picked = null;
+    picked = takeCandidate(2);
+    if (picked === null) picked = takeCandidate(1);
+
+    state.target = (picked !== null) ? picked : state.remaining.pop(); // draw without replacement
+
+    // Safety: never propose the same item twice in a row (should be rare with the above)
+    if (state.lastTarget !== null && state.target === state.lastTarget) {
+      if (!state.started) return;
+      if (!state.remaining.length) refill();
+      if (!state.started) return;
+      state.target = state.remaining.pop();
+    }
+
+    state.lastTarget = state.target;
+    state.firstTryOpen = true;
+    state.cycleTotal += 1;
+
+    renderPrompt();
+  };
+
+  // Start button: reveal the state.target and start timing only after the user clicks
+  startBtn.addEventListener("click", () => {
+    setGameState("running");
+    resetState();
+    state.cycleStartMs = performance.now();
+    setRandomTarget();
+  });
+
+
+  // Initialize UI; wait for Start button before picking a target / starting the timer
+  resetState();
+
+  // Display the best score immediately on load (per selected mode)
+  refreshBestLine();
+
+})();
+</script>
+</body>
+</html>
