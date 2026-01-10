@@ -20,6 +20,13 @@
     svg.flash {
       filter: drop-shadow(0 0 8px #1e88e5);
     }
+    @keyframes edgeBlink {
+      0%, 49% { stroke: #f7ff00; }
+      50%, 100% { stroke: #000000; }
+    }
+    .edge.blink line.band-outer {
+      animation: edgeBlink 0.6s steps(1, end) infinite;
+    }
   </style>
 </head>
 <body>
@@ -310,11 +317,14 @@
       "stroke-linejoin": "round"
     });
     const edgeGroups = [];
+    const edgeByIndex = new Map();
 
     data.edges.forEach(([a, b], i) => {
       const A = nodes[a], B = nodes[b];
       const g = el("g", { class: "edge", "data-index": String(i), "data-a": a, "data-b": b });
       g.style.cursor = "pointer";
+
+      edgeByIndex.set(i, g);
 
       // drawRails appends casing+rail <line> elements to the group
       drawRails(A, B, g);
@@ -378,8 +388,17 @@
         highlightOn();
 
         if (state.started) {
+          if (state.mode === "guess") {
+            if (i === state.target) {
+              state.cycleCompleted += 1;
+              setRandomTarget();
+            }
+            return;
+          }
+
           if (i === state.target) {
             // Correct: score only if this was the first attempt
+            state.cycleCompleted += 1;
             if (state.firstTryOpen) state.cycleCorrect += 1;
             setRandomTarget();
           } else {
@@ -405,7 +424,7 @@
       .sort((p, q) => (p.depth - q.depth) || (p.i - q.i))
       .forEach(({ g }) => railsG.appendChild(g));
 
-    return railsG;
+    return { railsG, edgeByIndex };
   };
 
   const buildNodes = ({ nodes }) => {
@@ -480,10 +499,10 @@
     labelCol.style.lineHeight = "1.15";
 
     const promptLabel = document.createElement("div");
-    promptLabel.textContent = "Find path";
+    promptLabel.textContent = "Find the path corresponding to the symbol and click on it";
 
     const acc = document.createElement("div");
-    acc.textContent = "Accuracy: —";
+    acc.textContent = "Completed: 0/22 — Time:\u00A000:00";
     acc.style.fontSize = "12px";
     acc.style.opacity = "0.75";
     acc.style.marginTop = "2px";
@@ -526,9 +545,10 @@
     modeSelect.style.justifySelf = "start";
 
     [
-      { value: "number", label: "Number" },
       { value: "hebrew", label: "Hebrew letter" },
-      { value: "tarot",  label: "Tarot card" }
+      { value: "tarot",  label: "Tarot card" },
+      { value: "number", label: "Path number" },
+      { value: "guess",  label: "Guess symbol" }
     ].forEach(opt => {
       const o = document.createElement("option");
       o.value = opt.value;
@@ -570,20 +590,28 @@
   };
 
   const refreshBestLine = () => {
-    const all = loadBestAll();
     const mode = modeSelect.value;
+    if (mode === "guess") {
+      bestLine.textContent = "";
+      bestLine.style.display = "none";
+      return;
+    }
+    bestLine.style.display = "block";
+    const all = loadBestAll();
     bestLine.textContent = formatBest(all[mode]);
   };
 
   // ----- State (single source of truth) -----
   const state = {
     started: false,
-    mode: "number",       // "number" | "hebrew" | "tarot"
+    mode: "hebrew",       // "number" | "hebrew" | "tarot" | "guess"
     target: 0,
     lastTarget: null,
+    blinkIndex: null,
 
     // Cycle scoring (22 targets per cycle)
     cycleTotal: 0,
+    cycleCompleted: 0,
     cycleCorrect: 0,
     firstTryOpen: true,
     cycleStartMs: performance.now(),
@@ -613,6 +641,7 @@
     setGameState("idle");
     resetState();
     refreshBestLine();
+    renderPrompt();
   });
 
   const shuffleInPlace = (arr) => {
@@ -623,12 +652,46 @@
     return arr;
   };
 
+  let edgeByIndex = new Map();
+
+  const clearBlink = () => {
+    if (state.blinkIndex === null) return;
+    const g = edgeByIndex.get(state.blinkIndex);
+    if (g) g.classList.remove("blink");
+    state.blinkIndex = null;
+  };
+
+  const setBlink = (index) => {
+    clearBlink();
+    const g = edgeByIndex.get(index);
+    if (!g) return;
+    g.classList.add("blink");
+    state.blinkIndex = index;
+  };
+
+  const updateProgress = () => {
+    const elapsedSec = (performance.now() - state.cycleStartMs) / 1000;
+    acc.textContent = "Completed: " + state.cycleCompleted + "/22" +
+      " — Time:\u00A0" + formatTime(elapsedSec);
+  };
+
   const renderPrompt = () => {
-    // label never changes
-    promptLabel.textContent = "Find path";
+    if (state.mode === "guess") {
+      promptLabel.textContent = "Guess the blinking path out loud and click on it";
+    } else {
+      promptLabel.textContent = "Find the path corresponding to the symbol and click on it";
+    }
 
     // Visibility is controlled by setGameState()
     if (!state.started) return;
+
+    if (state.mode === "guess") {
+      promptValue.textContent = "";
+      promptValue.style.display = "none";
+      return;
+    }
+
+    promptValue.style.display = "inline";
 
     // Mode-specific styling (Hebrew matches tooltip font face + sizing)
     if (state.mode === "hebrew") {
@@ -657,49 +720,58 @@
     state.target = 0;
     state.lastTarget = null;
     state.cycleTotal = 0;
+    state.cycleCompleted = 0;
     state.cycleCorrect = 0;
     state.firstTryOpen = true;
     state.remaining = [];
     state.cycleStartMs = performance.now();
-    acc.textContent = "Accuracy: —";
+    clearBlink();
+    updateProgress();
   };
 
   const refill = () => {
     // If we just finished a full cycle, show accuracy and pause
     if (state.cycleTotal === 22) {
-      const pct = Math.round((state.cycleCorrect / state.cycleTotal) * 100);
       const elapsedSec = (performance.now() - state.cycleStartMs) / 1000;
-
-      acc.textContent =
-        "Accuracy: " + state.cycleCorrect + "/" + state.cycleTotal + " (" + pct + "%)" +
+      let summary = "Completed: " + state.cycleCompleted + "/" + state.cycleTotal +
         " — Time:\u00A0" + formatTime(elapsedSec);
 
-      // Update best score for the current mode (higher correct wins; tie -> faster time)
-      const mode = modeSelect.value;
-      const all = loadBestAll();
-      const prev = all[mode];
-      const candidate = { correct: state.cycleCorrect, timeSec: elapsedSec };
-      const better =
-        !prev ||
-        candidate.correct > prev.correct ||
-        (candidate.correct === prev.correct && candidate.timeSec < prev.timeSec);
-
-      if (better) {
-        all[mode] = candidate;
-        saveBestAll(all);
+      if (state.mode !== "guess") {
+        const pct = Math.round((state.cycleCorrect / state.cycleTotal) * 100);
+        summary += " — Accuracy: " + state.cycleCorrect + "/" + state.cycleTotal + " (" + pct + "%)";
       }
-      refreshBestLine();
+      acc.textContent = summary;
+
+      if (state.mode !== "guess") {
+        // Update best score for the current mode (higher correct wins; tie -> faster time)
+        const mode = modeSelect.value;
+        const all = loadBestAll();
+        const prev = all[mode];
+        const candidate = { correct: state.cycleCorrect, timeSec: elapsedSec };
+        const better =
+          !prev ||
+          candidate.correct > prev.correct ||
+          (candidate.correct === prev.correct && candidate.timeSec < prev.timeSec);
+
+        if (better) {
+          all[mode] = candidate;
+          saveBestAll(all);
+        }
+        refreshBestLine();
+      }
 
       // Flash the tree in blue for one second
       svg.classList.add("flash");
       setTimeout(() => svg.classList.remove("flash"), 1000);
 
       // HARD STOP: pause after a full cycle until Start is pressed again
+      clearBlink();
       state.target = null;
       setGameState("idle");
 
       // Reset cycle counters but do not start a new cycle
       state.cycleTotal = 0;
+      state.cycleCompleted = 0;
       state.cycleCorrect = 0;
       state.remaining = [];
       state.lastTarget = null;
@@ -759,6 +831,13 @@
     state.firstTryOpen = true;
     state.cycleTotal += 1;
 
+    if (state.mode === "guess") {
+      setBlink(state.target);
+    } else {
+      clearBlink();
+    }
+
+    updateProgress();
     renderPrompt();
   };
 
@@ -772,13 +851,15 @@
 
   // ---------- Build SVG ----------
   // --- Rails first (depth/weave layer) ---
-  const railsG = buildRails({ nodes, state, setRandomTarget, tooltip });
-  svg.appendChild(railsG);
+  const railsBuild = buildRails({ nodes, state, setRandomTarget, tooltip });
+  edgeByIndex = railsBuild.edgeByIndex;
+  svg.appendChild(railsBuild.railsG);
   buildNodes({ nodes });
   buildLabels({ nodes });
 
   // Initialize UI; wait for Start button before picking a target / starting the timer
   resetState();
+  renderPrompt();
 
   // Display the best score immediately on load (per selected mode)
   refreshBestLine();
