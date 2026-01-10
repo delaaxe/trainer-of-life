@@ -523,13 +523,13 @@
     ui.style.width = `${uiCfg.width}px`;
     ui.style.maxWidth = uiCfg.maxWidth;
     ui.style.display = "grid";
-    ui.style.gridTemplateColumns = "150px 1fr auto";
-    ui.style.alignItems = "baseline";
+    ui.style.gridTemplateColumns = "150px 1fr 320px";
+    ui.style.alignItems = "start";
     ui.style.columnGap = `${uiCfg.columnGap}px`;
     ui.style.font = uiCfg.promptFont;
 
     const labelCol = document.createElement("div");
-    labelCol.style.minWidth = "320px";
+    labelCol.style.minWidth = "360px";
     labelCol.style.boxSizing = "border-box";
     labelCol.style.display = "flex";
     labelCol.style.flexDirection = "column";
@@ -558,23 +558,29 @@
 
     const rightBox = document.createElement("div");
     rightBox.style.display = "flex";
-    rightBox.style.alignItems = "center";
+    rightBox.style.alignItems = "flex-start";
     rightBox.style.gap = "8px";
     rightBox.style.justifySelf = "start";
+    rightBox.style.width = "320px";
     rightBox.style.maxWidth = "320px";
     rightBox.style.minWidth = "0";
+    rightBox.style.minHeight = "60px";
+    rightBox.style.position = "relative";
 
     const startBtn = document.createElement("button");
     startBtn.textContent = "Start";
     startBtn.style.fontSize = "12px";
     startBtn.style.padding = "6px 10px";
     startBtn.style.cursor = "pointer";
+    startBtn.style.position = "absolute";
+    startBtn.style.left = "0";
+    startBtn.style.top = "0";
 
     const promptValue = document.createElement("span");
     promptValue.textContent = "—";
     promptValue.style.fontWeight = "700";
     promptValue.style.fontSize = "18px";
-    promptValue.style.display = "inline-block";
+    promptValue.style.display = "block";
     promptValue.style.visibility = "hidden";
     promptValue.style.maxWidth = "320px";
     promptValue.style.whiteSpace = "normal";
