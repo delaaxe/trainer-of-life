@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hermetic Trainer</title>
+  <title>Trainer of Life</title>
   <style>
     body {
       margin: 0;
@@ -21,11 +21,31 @@
       filter: drop-shadow(0 0 8px #1e88e5);
     }
     @keyframes edgeBlink {
-      0%, 49% { stroke: #f7ff00; }
+      0%, 49% { stroke: #39e75f; }
       50%, 100% { stroke: #000000; }
+    }
+    @keyframes edgeBlinkHover {
+      0%, 49% { stroke: #1e88e5; }
+      50%, 100% { stroke: #000000; }
+    }
+    .edge.hover-blink line.band-outer {
+      animation: edgeBlinkHover 0.6s steps(1, end) infinite;
     }
     .edge.blink line.band-outer {
       animation: edgeBlink 0.6s steps(1, end) infinite;
+    }
+    .edge.blink.hover-blink line.band-outer {
+      animation: edgeBlinkHover 0.6s steps(1, end) infinite;
+    }
+    .edge.correct-flash line.band-outer {
+      animation: none;
+      stroke: #39e75f;
+      filter: drop-shadow(0 0 6px #39e75f);
+    }
+    .edge.wrong-flash line.band-outer {
+      animation: none;
+      stroke: #e53935;
+      filter: drop-shadow(0 0 6px #e53935);
     }
   </style>
 </head>
@@ -350,6 +370,9 @@
       const hiStroke = "#1e88e5";
 
       const highlightOn = () => {
+        if (state.mode === "guess" && i === state.target) {
+          g.classList.add("hover-blink");
+        }
         for (const ln of g.querySelectorAll("line.band-outer")) {
           ln.setAttribute("stroke", hiStroke);
           ln.setAttribute("stroke-width", String((+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)) + cfg.railStroke * 0.6));
@@ -357,6 +380,7 @@
       };
 
       const highlightOff = () => {
+        g.classList.remove("hover-blink");
         for (const ln of g.querySelectorAll("line.band-outer")) {
           ln.setAttribute("stroke", baseStroke);
           ln.setAttribute("stroke-width", String(+ln.getAttribute("data-basew") || (cfg.railGap + cfg.railStroke * 2)));
@@ -375,6 +399,15 @@
       });
 
       // Click to reveal tooltip; if correct, roll a new state.target number
+      const flashCorrect = () => {
+        g.classList.add("correct-flash");
+        setTimeout(() => g.classList.remove("correct-flash"), 600);
+      };
+      const flashWrong = () => {
+        g.classList.add("wrong-flash");
+        setTimeout(() => g.classList.remove("wrong-flash"), 400);
+      };
+
       g.addEventListener("click", (e) => {
         const L = data.hebrew[i] || { name: "?", ch: "?" };
         const tarotName = data.tarot[i]?.name || "";
@@ -392,6 +425,8 @@
             if (i === state.target) {
               state.cycleCompleted += 1;
               setRandomTarget();
+              highlightOff();
+              highlightOn();
             }
             return;
           }
@@ -400,10 +435,12 @@
             // Correct: score only if this was the first attempt
             state.cycleCompleted += 1;
             if (state.firstTryOpen) state.cycleCorrect += 1;
+            flashCorrect();
             setRandomTarget();
           } else {
             // Wrong: first try is now spent; keep the same state.target number until correct
             state.firstTryOpen = false;
+            flashWrong();
           }
         }
       });
@@ -492,7 +529,7 @@
     ui.style.font = uiCfg.promptFont;
 
     const labelCol = document.createElement("div");
-    labelCol.style.minWidth = "220px";
+    labelCol.style.minWidth = "320px";
     labelCol.style.boxSizing = "border-box";
     labelCol.style.display = "flex";
     labelCol.style.flexDirection = "column";
@@ -500,12 +537,14 @@
 
     const promptLabel = document.createElement("div");
     promptLabel.textContent = "Find the path corresponding to the symbol and click on it";
+    promptLabel.style.fontSize = "12px";
 
     const acc = document.createElement("div");
     acc.textContent = "Completed: 0/22 — Time:\u00A000:00";
     acc.style.fontSize = "12px";
     acc.style.opacity = "0.75";
     acc.style.marginTop = "2px";
+    acc.style.display = "none";
 
     const bestLine = document.createElement("div");
     bestLine.textContent = "Best: —";
@@ -522,6 +561,8 @@
     rightBox.style.alignItems = "center";
     rightBox.style.gap = "8px";
     rightBox.style.justifySelf = "start";
+    rightBox.style.maxWidth = "320px";
+    rightBox.style.minWidth = "0";
 
     const startBtn = document.createElement("button");
     startBtn.textContent = "Start";
@@ -533,7 +574,14 @@
     promptValue.textContent = "—";
     promptValue.style.fontWeight = "700";
     promptValue.style.fontSize = "18px";
-    promptValue.style.display = "none";
+    promptValue.style.display = "inline-block";
+    promptValue.style.visibility = "hidden";
+    promptValue.style.maxWidth = "320px";
+    promptValue.style.whiteSpace = "normal";
+    promptValue.style.lineHeight = "1.1";
+    promptValue.style.wordBreak = "break-word";
+    promptValue.style.flex = "1 1 auto";
+    promptValue.style.minWidth = "0";
 
     rightBox.appendChild(startBtn);
     rightBox.appendChild(promptValue);
@@ -585,18 +633,12 @@
 
   const formatBest = (b) => {
     if (!b) return "Best: —";
-    const pct = Math.round((b.correct / 22) * 100);
-    return "Best: " + b.correct + "/22 (" + pct + "%) — " + "Time:\u00A0" + formatTime(b.timeSec);
+    return "Best: " + b.correct + "/22 — " + "Time:\u00A0" + formatTime(b.timeSec);
   };
 
   const refreshBestLine = () => {
-    const mode = modeSelect.value;
-    if (mode === "guess") {
-      bestLine.textContent = "";
-      bestLine.style.display = "none";
-      return;
-    }
     bestLine.style.display = "block";
+    const mode = modeSelect.value;
     const all = loadBestAll();
     bestLine.textContent = formatBest(all[mode]);
   };
@@ -626,11 +668,13 @@
 
     if (!state.started) {
       promptValue.textContent = "—";
-      promptValue.style.display = "none";
-      startBtn.style.display = "inline-block";
+      promptValue.style.visibility = "hidden";
+      startBtn.style.visibility = "visible";
+      acc.style.display = "none";
     } else {
-      startBtn.style.display = "none";
-      promptValue.style.display = "inline";
+      startBtn.style.visibility = "hidden";
+      promptValue.style.visibility = "visible";
+      acc.style.display = "block";
     }
   };
 
@@ -687,11 +731,11 @@
 
     if (state.mode === "guess") {
       promptValue.textContent = "";
-      promptValue.style.display = "none";
+      promptValue.style.visibility = "hidden";
       return;
     }
 
-    promptValue.style.display = "inline";
+    promptValue.style.visibility = "visible";
 
     // Mode-specific styling (Hebrew matches tooltip font face + sizing)
     if (state.mode === "hebrew") {
@@ -742,23 +786,22 @@
       }
       acc.textContent = summary;
 
-      if (state.mode !== "guess") {
-        // Update best score for the current mode (higher correct wins; tie -> faster time)
-        const mode = modeSelect.value;
-        const all = loadBestAll();
-        const prev = all[mode];
-        const candidate = { correct: state.cycleCorrect, timeSec: elapsedSec };
-        const better =
-          !prev ||
-          candidate.correct > prev.correct ||
-          (candidate.correct === prev.correct && candidate.timeSec < prev.timeSec);
+      // Update best score for the current mode (higher correct wins; tie -> faster time)
+      const mode = modeSelect.value;
+      const all = loadBestAll();
+      const prev = all[mode];
+      const bestCorrect = (state.mode === "guess") ? state.cycleCompleted : state.cycleCorrect;
+      const candidate = { correct: bestCorrect, timeSec: elapsedSec };
+      const better =
+        !prev ||
+        candidate.correct > prev.correct ||
+        (candidate.correct === prev.correct && candidate.timeSec < prev.timeSec);
 
-        if (better) {
-          all[mode] = candidate;
-          saveBestAll(all);
-        }
-        refreshBestLine();
+      if (better) {
+        all[mode] = candidate;
+        saveBestAll(all);
       }
+      refreshBestLine();
 
       // Flash the tree in blue for one second
       svg.classList.add("flash");
