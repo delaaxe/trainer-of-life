@@ -47,6 +47,77 @@
       stroke: #e53935;
       filter: drop-shadow(0 0 6px #e53935);
     }
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      max-width: calc(100vw - 20px);
+      display: grid;
+      grid-template-columns: 150px 1fr 320px;
+      align-items: start;
+      column-gap: 6px;
+      font: 14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    #modeSelect {
+      font-size: 12px;
+      padding: 4px 6px;
+      cursor: pointer;
+      justify-self: start;
+    }
+    #labelCol {
+      min-width: 360px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    #promptLabel {
+      font-size: 12px;
+    }
+    #acc {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-top: 2px;
+      display: none;
+    }
+    #bestLine {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-top: 2px;
+    }
+    #rightBox {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      justify-self: start;
+      width: 320px;
+      max-width: 320px;
+      min-width: 0;
+      min-height: 60px;
+      position: relative;
+    }
+    #startBtn {
+      font-size: 12px;
+      padding: 6px 10px;
+      cursor: pointer;
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #promptValue {
+      font-weight: 700;
+      font-size: 18px;
+      display: block;
+      visibility: hidden;
+      max-width: 320px;
+      white-space: normal;
+      line-height: 1.1;
+      word-break: break-word;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   </style>
 </head>
 <body>
@@ -59,6 +130,23 @@
         xmlns="http://www.w3.org/2000/svg"
         aria-label="Tree of Life"
       ></svg>
+  </div>
+  <div id="ui">
+    <select id="modeSelect">
+      <option value="hebrew">Hebrew letter</option>
+      <option value="tarot">Tarot card</option>
+      <option value="number">Path number</option>
+      <option value="guess">Guess symbol</option>
+    </select>
+    <div id="labelCol">
+      <div id="promptLabel">Find the path corresponding to the symbol and click on it</div>
+      <div id="acc">Completed: 0/22 — Time:&nbsp;00:00</div>
+      <div id="bestLine">Best: —</div>
+    </div>
+    <div id="rightBox">
+      <button id="startBtn">Start</button>
+      <span id="promptValue">—</span>
+    </div>
   </div>
 
 <script>
@@ -198,11 +286,6 @@
   };
 
   const uiCfg = {
-    top: 10,
-    width: 600,
-    maxWidth: "calc(100vw - 20px)",
-    columnGap: 6,
-    promptFont: "14px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
     tooltipOffset: 14
   };
 
@@ -513,114 +596,13 @@
     svg.appendChild(labels);
   };
 
-  const createUi = () => {
-    const ui = document.createElement("div");
-    ui.style.position = "fixed";
-    ui.style.top = `${uiCfg.top}px`;
-    ui.style.left = "50%";
-    ui.style.transform = "translateX(-50%)";
-    // Use a fixed-width grid so changing Accuracy text doesn't shift the prompt/dropdown.
-    ui.style.width = `${uiCfg.width}px`;
-    ui.style.maxWidth = uiCfg.maxWidth;
-    ui.style.display = "grid";
-    ui.style.gridTemplateColumns = "150px 1fr 320px";
-    ui.style.alignItems = "start";
-    ui.style.columnGap = `${uiCfg.columnGap}px`;
-    ui.style.font = uiCfg.promptFont;
-
-    const labelCol = document.createElement("div");
-    labelCol.style.minWidth = "360px";
-    labelCol.style.boxSizing = "border-box";
-    labelCol.style.display = "flex";
-    labelCol.style.flexDirection = "column";
-    labelCol.style.lineHeight = "1.15";
-
-    const promptLabel = document.createElement("div");
-    promptLabel.textContent = "Find the path corresponding to the symbol and click on it";
-    promptLabel.style.fontSize = "12px";
-
-    const acc = document.createElement("div");
-    acc.textContent = "Completed: 0/22 — Time:\u00A000:00";
-    acc.style.fontSize = "12px";
-    acc.style.opacity = "0.75";
-    acc.style.marginTop = "2px";
-    acc.style.display = "none";
-
-    const bestLine = document.createElement("div");
-    bestLine.textContent = "Best: —";
-    bestLine.style.fontSize = "12px";
-    bestLine.style.opacity = "0.75";
-    bestLine.style.marginTop = "2px";
-
-    labelCol.appendChild(promptLabel);
-    labelCol.appendChild(acc);
-    labelCol.appendChild(bestLine);
-
-    const rightBox = document.createElement("div");
-    rightBox.style.display = "flex";
-    rightBox.style.alignItems = "flex-start";
-    rightBox.style.gap = "8px";
-    rightBox.style.justifySelf = "start";
-    rightBox.style.width = "320px";
-    rightBox.style.maxWidth = "320px";
-    rightBox.style.minWidth = "0";
-    rightBox.style.minHeight = "60px";
-    rightBox.style.position = "relative";
-
-    const startBtn = document.createElement("button");
-    startBtn.textContent = "Start";
-    startBtn.style.fontSize = "12px";
-    startBtn.style.padding = "6px 10px";
-    startBtn.style.cursor = "pointer";
-    startBtn.style.position = "absolute";
-    startBtn.style.left = "0";
-    startBtn.style.top = "0";
-
-    const promptValue = document.createElement("span");
-    promptValue.textContent = "—";
-    promptValue.style.fontWeight = "700";
-    promptValue.style.fontSize = "18px";
-    promptValue.style.display = "block";
-    promptValue.style.visibility = "hidden";
-    promptValue.style.maxWidth = "320px";
-    promptValue.style.whiteSpace = "normal";
-    promptValue.style.lineHeight = "1.1";
-    promptValue.style.wordBreak = "break-word";
-    promptValue.style.flex = "1 1 auto";
-    promptValue.style.minWidth = "0";
-
-    rightBox.appendChild(startBtn);
-    rightBox.appendChild(promptValue);
-
-    const modeSelect = document.createElement("select");
-    modeSelect.style.fontSize = "12px";
-    modeSelect.style.padding = "4px 6px";
-    modeSelect.style.cursor = "pointer";
-    modeSelect.style.justifySelf = "start";
-
-    [
-      { value: "hebrew", label: "Hebrew letter" },
-      { value: "tarot",  label: "Tarot card" },
-      { value: "number", label: "Path number" },
-      { value: "guess",  label: "Guess symbol" }
-    ].forEach(opt => {
-      const o = document.createElement("option");
-      o.value = opt.value;
-      o.textContent = opt.label;
-      modeSelect.appendChild(o);
-    });
-
-    ui.appendChild(modeSelect);
-    ui.appendChild(labelCol);
-    ui.appendChild(rightBox);
-    document.body.appendChild(ui);
-
-    return { ui, modeSelect, startBtn, promptValue, promptLabel, acc, bestLine };
-  };
-
   const tooltip = createTooltip();
-  const ui = createUi();
-  const { modeSelect, startBtn, promptValue, promptLabel, acc, bestLine } = ui;
+  const modeSelect = document.getElementById("modeSelect");
+  const startBtn = document.getElementById("startBtn");
+  const promptValue = document.getElementById("promptValue");
+  const promptLabel = document.getElementById("promptLabel");
+  const acc = document.getElementById("acc");
+  const bestLine = document.getElementById("bestLine");
 
   // ---------- Best score tracking (per mode) ----------
   const BEST_KEY = "tree_math_44_best_by_mode_v1";
