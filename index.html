@@ -621,6 +621,10 @@
 
   const formatBest = (b) => {
     if (!b) return "Best: —";
+    const mode = modeSelect.value;
+    if (mode === "guess") {
+      return "Best: " + "Time:\u00A0" + formatTime(b.timeSec);
+    }
     return "Best: " + b.correct + "/22 — " + "Time:\u00A0" + formatTime(b.timeSec);
   };
 
@@ -638,6 +642,7 @@
     target: 0,
     lastTarget: null,
     blinkIndex: null,
+    showResults: false,
 
     // Cycle scoring (22 targets per cycle)
     cycleTotal: 0,
@@ -658,7 +663,7 @@
       promptValue.textContent = "—";
       promptValue.style.visibility = "hidden";
       startBtn.style.visibility = "visible";
-      acc.style.display = "none";
+      acc.style.display = state.showResults ? "block" : "none";
     } else {
       startBtn.style.visibility = "hidden";
       promptValue.style.visibility = "visible";
@@ -703,6 +708,15 @@
 
   const updateProgress = () => {
     const elapsedSec = (performance.now() - state.cycleStartMs) / 1000;
+    if (state.mode === "guess") {
+      if (state.started) {
+        acc.textContent = "Completed: " + state.cycleCompleted + "/22" +
+          " — Time:\u00A0" + formatTime(elapsedSec);
+      } else {
+        acc.textContent = "Time:\u00A0" + formatTime(elapsedSec);
+      }
+      return;
+    }
     acc.textContent = "Completed: " + state.cycleCompleted + "/22" +
       " — Time:\u00A0" + formatTime(elapsedSec);
   };
@@ -756,6 +770,7 @@
     state.cycleCorrect = 0;
     state.firstTryOpen = true;
     state.remaining = [];
+    state.showResults = false;
     state.cycleStartMs = performance.now();
     clearBlink();
     updateProgress();
@@ -768,7 +783,10 @@
       let summary = "Completed: " + state.cycleCompleted + "/" + state.cycleTotal +
         " — Time:\u00A0" + formatTime(elapsedSec);
 
-      if (state.mode !== "guess") {
+      if (state.mode === "guess") {
+        summary = "Time:\u00A0" + formatTime(elapsedSec);
+        state.showResults = true;
+      } else {
         const pct = Math.round((state.cycleCorrect / state.cycleTotal) * 100);
         summary += " — Accuracy: " + state.cycleCorrect + "/" + state.cycleTotal + " (" + pct + "%)";
       }
